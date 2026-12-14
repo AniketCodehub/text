@@ -1,0 +1,2079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Textly — Text Analyzer &amp; Regex Extractor</title>
+  <!-- Google Fonts: Inter & JetBrains Mono for crisp SaaS typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       1. CSS DESIGN TOKENS & THEME VARIABLES
+       ========================================================================== */
+    :root {
+      /* Surface & Background Palette */
+      --bg-base: #090d16;
+      --bg-surface: #111827;
+      --bg-surface-elevated: #161f33;
+      --bg-input: #0c1220;
+
+      /* Borders & Shadows */
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(255, 255, 255, 0.16);
+      --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.65);
+      --shadow-glow: 0 0 28px rgba(59, 130, 246, 0.16);
+
+      /* Typography Colors */
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      /* Brand & Semantic Accents */
+      --accent-blue: #3b82f6;
+      --accent-blue-soft: rgba(59, 130, 246, 0.18);
+      --accent-blue-text: #93c5fd;
+
+      --accent-purple: #8b5cf6;
+      --accent-purple-soft: rgba(139, 92, 246, 0.2);
+      --accent-purple-text: #c4b5fd;
+
+      --accent-green: #10b981;
+      --accent-green-soft: rgba(16, 185, 129, 0.18);
+      --accent-green-text: #6ee7b7;
+
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+
+      /* Gradients */
+      --gradient-primary: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+      --gradient-primary-hover: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+
+      /* Typography & Radii */
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --transition-fast: 180ms cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-smooth: 280ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ==========================================================================
+       2. RESET & BASE STYLES
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      /* Subtle ambient top glow */
+      background-image:
+        radial-gradient(circle at 18% 0%, rgba(59, 130, 246, 0.09) 0%, transparent 42%),
+        radial-gradient(circle at 82% 4%, rgba(139, 92, 246, 0.08) 0%, transparent 40%);
+    }
+
+    /* Accessible Focus Ring */
+    :focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 2px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    /* ==========================================================================
+       3. LAYOUT & HEADER NAVIGATION
+       ========================================================================== */
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 13, 22, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--gradient-primary);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-badge {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.15rem 0.45rem;
+      border-radius: 6px;
+      background: rgba(139, 92, 246, 0.16);
+      color: var(--accent-purple-text);
+      border: 1px solid rgba(139, 92, 246, 0.28);
+    }
+
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 0.45rem 0.85rem;
+      border-radius: var(--radius-sm);
+      transition: color var(--transition-fast), background-color var(--transition-fast);
+    }
+
+    .nav-link:hover,
+    .nav-link.active {
+      color: var(--text-primary);
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    /* Status Indicator Pill */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.38rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      transition: all var(--transition-smooth);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--accent-blue);
+      box-shadow: 0 0 8px var(--accent-blue);
+      animation: pulseDot 2s infinite;
+    }
+
+    .status-pill[data-state="complete"] .status-dot {
+      background-color: var(--accent-green);
+      box-shadow: 0 0 8px var(--accent-green);
+    }
+
+    .status-pill[data-state="complete"] {
+      border-color: rgba(16, 185, 129, 0.28);
+      color: var(--accent-green-text);
+    }
+
+    .status-pill[data-state="warning"] .status-dot {
+      background-color: var(--accent-amber);
+      box-shadow: 0 0 8px var(--accent-amber);
+    }
+
+    .status-pill[data-state="warning"] {
+      border-color: rgba(245, 158, 11, 0.3);
+      color: #fcd34d;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.88); }
+    }
+
+    /* ==========================================================================
+       4. HERO SECTION
+       ========================================================================== */
+    .hero {
+      padding: 3rem 0 2rem;
+      text-align: center;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent-blue-text);
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.22);
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      margin-bottom: 1.1rem;
+    }
+
+    .hero-title {
+      font-size: clamp(2rem, 4.2vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 0.85rem;
+      background: linear-gradient(180deg, #ffffff 30%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-subtitle {
+      max-width: 630px;
+      margin: 0 auto;
+      color: var(--text-secondary);
+      font-size: clamp(0.98rem, 1.5vw, 1.1rem);
+      font-weight: 400;
+    }
+
+    /* ==========================================================================
+       5. CARDS & TEXT INPUT WORKSPACE
+       ========================================================================== */
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      padding-bottom: 4rem;
+    }
+
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      transition: border-color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .editor-card {
+      padding: 1.5rem;
+      box-shadow: var(--shadow-card), var(--shadow-glow);
+    }
+
+    .editor-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .editor-title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .editor-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .char-indicator {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+    }
+
+    .textarea-wrapper {
+      position: relative;
+    }
+
+    .text-input {
+      width: 100%;
+      min-height: 200px;
+      resize: vertical;
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 1.2rem;
+      font-family: var(--font-sans);
+      font-size: 0.98rem;
+      line-height: 1.65;
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .text-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .text-input:hover {
+      border-color: var(--border-hover);
+    }
+
+    .text-input:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+
+    /* Inline validation banner for empty input */
+    .inline-alert {
+      display: none;
+      align-items: center;
+      gap: 0.6rem;
+      margin-top: 0.85rem;
+      padding: 0.7rem 1rem;
+      border-radius: var(--radius-sm);
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      color: #fcd34d;
+      font-size: 0.86rem;
+      animation: fadeIn 200ms ease;
+    }
+
+    .inline-alert.visible {
+      display: flex;
+    }
+
+    /* Action Toolbar */
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      margin-top: 1.15rem;
+    }
+
+    .toolbar-secondary {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-size: 0.88rem;
+      font-weight: 500;
+      padding: 0.62rem 1.05rem;
+      border-radius: var(--radius-sm);
+      transition: all var(--transition-fast);
+      user-select: none;
+    }
+
+    .btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-secondary:hover {
+      background-color: #1e293b;
+      border-color: var(--border-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary:active {
+      transform: translateY(0);
+    }
+
+    .btn-ghost-danger {
+      background-color: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-ghost-danger:hover {
+      background-color: rgba(239, 68, 68, 0.1);
+      border-color: rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+    }
+
+    .btn-primary {
+      background: var(--gradient-primary);
+      color: #ffffff;
+      font-weight: 600;
+      padding: 0.68rem 1.45rem;
+      box-shadow: 0 4px 16px rgba(59, 130, 246, 0.32);
+    }
+
+    .btn-primary:hover {
+      background: var(--gradient-primary-hover);
+      box-shadow: 0 6px 22px rgba(139, 92, 246, 0.42);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       6. EMPTY STATE (BEFORE ANALYSIS)
+       ========================================================================== */
+    .empty-state {
+      padding: 3.5rem 1.5rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-style: dashed;
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .empty-icon-wrap {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.22);
+      color: var(--accent-blue-text);
+      display: grid;
+      place-items: center;
+      margin-bottom: 1.1rem;
+    }
+
+    .empty-title {
+      font-size: 1.12rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 0.4rem;
+    }
+
+    .empty-desc {
+      max-width: 440px;
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+      margin-bottom: 1.25rem;
+    }
+
+    /* ==========================================================================
+       7. RESULTS DASHBOARD (HIDDEN UNTIL ANALYZED)
+       ========================================================================== */
+    .results-workspace {
+      display: none;
+      flex-direction: column;
+      gap: 2rem;
+      animation: fadeUp 320ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .results-workspace.active {
+      display: flex;
+    }
+
+    .results-workspace.stale .stats-grid,
+    .results-workspace.stale .frequency-card,
+    .results-workspace.stale .regex-grid,
+    .results-workspace.stale .highlight-card {
+      opacity: 0.68;
+      transition: opacity var(--transition-smooth);
+    }
+
+    .outdated-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding: 0.85rem 1.15rem;
+      border-radius: var(--radius-md);
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      color: #fcd34d;
+      font-size: 0.88rem;
+      animation: fadeIn 200ms ease;
+    }
+
+    .outdated-banner.visible {
+      display: flex;
+    }
+
+    .outdated-banner-text {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .btn-reanalyze-sm {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.38rem 0.8rem;
+      border-radius: 7px;
+      background: rgba(245, 158, 11, 0.18);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      transition: all var(--transition-fast);
+    }
+
+    .btn-reanalyze-sm:hover {
+      background: rgba(245, 158, 11, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .section-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .section-subtitle {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    /* 4-Column Stat Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+    }
+
+    .stat-card {
+      padding: 1.25rem 1.35rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+
+    .stat-card:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-2px);
+    }
+
+    .stat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text-secondary);
+      font-size: 0.84rem;
+      font-weight: 500;
+    }
+
+    .stat-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+      color: var(--accent-blue-text);
+    }
+
+    .stat-card:nth-child(2) .stat-icon { color: var(--accent-purple-text); }
+    .stat-card:nth-child(3) .stat-icon { color: var(--accent-green-text); }
+    .stat-card:nth-child(4) .stat-icon { color: #fcd34d; }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 1.85rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    /* Word Frequency Visualization Card */
+    .frequency-card {
+      padding: 1.5rem;
+    }
+
+    .freq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .freq-row {
+      display: grid;
+      grid-template-columns: 32px minmax(110px, 160px) 1fr 78px;
+      align-items: center;
+      gap: 0.85rem;
+      padding: 0.45rem 0.6rem;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid transparent;
+      transition: background-color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .freq-row:hover {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--border-subtle);
+    }
+
+    .freq-rank {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .freq-word {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .freq-bar-track {
+      width: 100%;
+      height: 10px;
+      background-color: var(--bg-input);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .freq-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--gradient-primary);
+      transition: width 550ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .freq-count {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      text-align: right;
+    }
+
+    .no-data-note {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      padding: 1.25rem;
+      text-align: center;
+      background: var(--bg-input);
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border-subtle);
+    }
+
+    /* ==========================================================================
+       8. REGEX EXTRACTION MODULE (3-COLUMN CARDS)
+       ========================================================================== */
+    .regex-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.15rem;
+    }
+
+    .regex-card {
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .regex-card:hover {
+      border-color: var(--border-hover);
+    }
+
+    .regex-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .regex-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .regex-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .regex-icon.blue {
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue-text);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .regex-icon.purple {
+      background: var(--accent-purple-soft);
+      color: var(--accent-purple-text);
+      border: 1px solid rgba(139, 92, 246, 0.3);
+    }
+
+    .regex-icon.green {
+      background: var(--accent-green-soft);
+      color: var(--accent-green-text);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .regex-name {
+      font-size: 0.98rem;
+      font-weight: 600;
+    }
+
+    .match-badge {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-copy-sm {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.78rem;
+      font-weight: 500;
+      padding: 0.35rem 0.68rem;
+      border-radius: 7px;
+      background: var(--bg-surface-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      transition: all var(--transition-fast);
+    }
+
+    .btn-copy-sm:hover:not(:disabled) {
+      color: var(--text-primary);
+      border-color: var(--border-hover);
+      background: #1e293b;
+    }
+
+    .btn-copy-sm:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-copy-sm.copied {
+      color: var(--accent-green-text);
+      border-color: rgba(16, 185, 129, 0.38);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .matches-container {
+      display: flex;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 0.48rem;
+      min-height: 112px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 0.85rem;
+      background: var(--bg-input);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .match-chip {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      padding: 0.28rem 0.62rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: transform var(--transition-fast), filter var(--transition-fast);
+      word-break: break-all;
+    }
+
+    .match-chip:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.15);
+    }
+
+    .match-chip.blue {
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue-text);
+      border: 1px solid rgba(59, 130, 246, 0.32);
+    }
+
+    .match-chip.purple {
+      background: var(--accent-purple-soft);
+      color: var(--accent-purple-text);
+      border: 1px solid rgba(139, 92, 246, 0.32);
+    }
+
+    .match-chip.green {
+      background: var(--accent-green-soft);
+      color: var(--accent-green-text);
+      border: 1px solid rgba(16, 185, 129, 0.32);
+    }
+
+    .empty-matches {
+      width: 100%;
+      height: 100%;
+      min-height: 82px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    /* ==========================================================================
+       9. HIGHLIGHTED TEXT MODULE
+       ========================================================================== */
+    .highlight-card {
+      padding: 1.5rem;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+    }
+
+    .legend-swatch.blue {
+      background: var(--accent-blue-soft);
+      border: 1px solid rgba(59, 130, 246, 0.55);
+    }
+
+    .legend-swatch.purple {
+      background: var(--accent-purple-soft);
+      border: 1px solid rgba(139, 92, 246, 0.55);
+    }
+
+    .legend-swatch.green {
+      background: var(--accent-green-soft);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+    }
+
+    .highlighted-output {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.25rem 1.35rem;
+      font-size: 0.98rem;
+      line-height: 1.8;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      max-height: 380px;
+      overflow-y: auto;
+    }
+
+    .hl-token {
+      padding: 0.1rem 0.36rem;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      font-weight: 500;
+    }
+
+    .hl-number {
+      background-color: rgba(59, 130, 246, 0.22);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.38);
+    }
+
+    .hl-email {
+      background-color: rgba(139, 92, 246, 0.24);
+      color: #c4b5fd;
+      border: 1px solid rgba(139, 92, 246, 0.4);
+    }
+
+    .hl-hashtag {
+      background-color: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.38);
+    }
+
+    /* ==========================================================================
+       10. ABOUT SECTION & FOOTER
+       ========================================================================== */
+    .about-card {
+      padding: 1.75rem;
+      margin-top: 1rem;
+    }
+
+    .about-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+      margin-top: 1.15rem;
+    }
+
+    .about-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.15rem;
+    }
+
+    .about-item h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+      color: var(--text-primary);
+    }
+
+    .about-item p {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .about-item code {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--accent-blue-text);
+      background: rgba(59, 130, 246, 0.1);
+      padding: 0.12rem 0.35rem;
+      border-radius: 4px;
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: 1.5rem 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+    }
+
+    /* ==========================================================================
+       11. TOAST NOTIFICATION
+       ========================================================================== */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-hover);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      padding: 0.75rem 1.1rem;
+      border-radius: var(--radius-md);
+      font-size: 0.86rem;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(14px);
+      pointer-events: none;
+      transition: opacity 220ms ease, transform 220ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       12. ANIMATIONS & RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @media (max-width: 960px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .regex-grid,
+      .about-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .header-inner {
+        height: auto;
+        padding: 0.85rem 0;
+        flex-wrap: wrap;
+      }
+      .nav-links {
+        display: none;
+      }
+      .hero {
+        padding: 2.1rem 0 1.4rem;
+      }
+      .editor-card,
+      .frequency-card,
+      .highlight-card,
+      .about-card {
+        padding: 1.15rem;
+      }
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+      .editor-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .toolbar-secondary {
+        justify-content: space-between;
+      }
+      .btn-primary {
+        width: 100%;
+      }
+      .freq-row {
+        grid-template-columns: 26px 96px 1fr 64px;
+        gap: 0.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- ========================================================================
+       HEADER NAVIGATION
+       ======================================================================== -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#analyzer" class="brand" aria-label="Textly Home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 7 4 4 20 4 20 7"></polyline>
+            <line x1="9" y1="20" x2="15" y2="20"></line>
+            <line x1="12" y1="4" x2="12" y2="20"></line>
+          </svg>
+        </span>
+        <span>Textly</span>
+        <span class="brand-badge">Studio</span>
+      </a>
+
+      <div class="nav-group">
+        <nav class="nav-links" aria-label="Primary Navigation">
+          <a href="#analyzer" class="nav-link active">Analyzer</a>
+          <a href="#about" class="nav-link">About</a>
+        </nav>
+
+        <div id="statusPill" class="status-pill" data-state="ready" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusText">Ready to Analyze</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       HERO SECTION
+       ======================================================================== -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-eyebrow">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+        Client-Side NLP &amp; Pattern Engine
+      </div>
+      <h1 class="hero-title">Understand Your Text. Instantly.</h1>
+      <p class="hero-subtitle">
+        Analyze words, discover patterns and extract important information with powerful regex tools.
+      </p>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       MAIN APPLICATION WORKSPACE
+       ======================================================================== -->
+  <main id="analyzer" class="container main-content">
+    <!-- 1. TEXT INPUT SECTION -->
+    <section class="card editor-card" aria-labelledby="editorHeading">
+      <div class="editor-header">
+        <div class="editor-title-group">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <h2 id="editorHeading" class="editor-title">Source Text Input</h2>
+        </div>
+        <span id="charIndicator" class="char-indicator" aria-live="polite">0 characters</span>
+      </div>
+
+      <div class="textarea-wrapper">
+        <label for="sourceTextarea" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;">
+          Paste or type your text here
+        </label>
+        <textarea
+          id="sourceTextarea"
+          class="text-input"
+          placeholder="Paste or type your text here..."
+          spellcheck="false"
+        ></textarea>
+      </div>
+
+      <!-- Empty Input Warning Banner -->
+      <div id="emptyAlert" class="inline-alert" role="alert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span>Please enter or paste some text before clicking <strong>Analyze Text</strong>, or load the sample text to test.</span>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="editor-toolbar">
+        <div class="toolbar-secondary">
+          <button type="button" id="sampleBtn" class="btn btn-secondary" title="Insert demonstration text">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+            </svg>
+            Sample Text
+          </button>
+
+          <button type="button" id="pasteBtn" class="btn btn-secondary" title="Paste text from clipboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+            </svg>
+            Paste Text
+          </button>
+
+          <button type="button" id="clearBtn" class="btn btn-ghost-danger" title="Clear input and reset results">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+            Clear
+          </button>
+        </div>
+
+        <button type="button" id="analyzeBtn" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          Analyze Text
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. FRIENDLY EMPTY STATE (SHOWN BEFORE ANALYSIS) -->
+    <section id="emptyState" class="card empty-state" aria-label="Awaiting Analysis">
+      <div class="empty-icon-wrap" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+      </div>
+      <h2 class="empty-title">No Analysis Results Yet</h2>
+      <p class="empty-desc">
+        Paste or type any article, log, or social post into the editor above and click <strong>Analyze Text</strong> to generate word metrics, frequency charts, and regex extractions.
+      </p>
+      <button type="button" id="emptySampleBtn" class="btn btn-secondary">
+        Load Sample Text
+      </button>
+    </section>
+
+    <!-- 3. DYNAMIC RESULTS WORKSPACE -->
+    <div id="resultsWorkspace" class="results-workspace" aria-live="polite">
+      <!-- OUTDATED RESULTS BANNER (SHOWN WHEN EDITED AFTER ANALYSIS) -->
+      <div id="outdatedBanner" class="outdated-banner" role="status">
+        <div class="outdated-banner-text">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span>Text has changed since last analysis — click <strong>Analyze Text</strong> to refresh results.</span>
+        </div>
+        <button type="button" id="bannerReanalyzeBtn" class="btn-reanalyze-sm">
+          Refresh Analysis
+        </button>
+      </div>
+
+      <!-- MODULE A: TEXT ANALYSIS STATISTICS -->
+      <section aria-labelledby="statsHeading">
+        <div class="section-header">
+          <h2 id="statsHeading" class="section-title">Text Metrics Overview</h2>
+          <span class="section-subtitle">Tokenized &amp; case-normalized counts</span>
+        </div>
+
+        <div class="stats-grid">
+          <article class="card stat-card">
+            <div class="stat-top">
+              <span>Total Words</span>
+              <span class="stat-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 7V4h16v3M9 20h6M12 4v16"/>
+                </svg>
+              </span>
+            </div>
+            <div id="statTotalWords" class="stat-value">0</div>
+          </article>
+
+          <article class="card stat-card">
+            <div class="stat-top">
+              <span>Characters (with spaces)</span>
+              <span class="stat-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="5" width="18" height="14" rx="2"/>
+                  <path d="M7 15h10"/>
+                </svg>
+              </span>
+            </div>
+            <div id="statCharsWithSpaces" class="stat-value">0</div>
+          </article>
+
+          <article class="card stat-card">
+            <div class="stat-top">
+              <span>Characters (no spaces)</span>
+              <span class="stat-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="4 17 10 11 4 5"/>
+                  <line x1="12" y1="19" x2="20" y2="19"/>
+                </svg>
+              </span>
+            </div>
+            <div id="statCharsNoSpaces" class="stat-value">0</div>
+          </article>
+
+          <article class="card stat-card">
+            <div class="stat-top">
+              <span>Unique Words</span>
+              <span class="stat-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                </svg>
+              </span>
+            </div>
+            <div id="statUniqueWords" class="stat-value">0</div>
+          </article>
+        </div>
+      </section>
+
+      <!-- MODULE B: TOP 10 WORD FREQUENCY VISUALIZATION -->
+      <section class="card frequency-card" aria-labelledby="freqHeading">
+        <div class="section-header">
+          <h2 id="freqHeading" class="section-title">Top 10 Most Frequent Words</h2>
+          <span class="section-subtitle">Case-insensitive, punctuation stripped</span>
+        </div>
+        <div id="frequencyList" class="freq-list"></div>
+      </section>
+
+      <!-- MODULE C: REGEX EXTRACTION MODULE -->
+      <section aria-labelledby="regexHeading">
+        <div class="section-header">
+          <h2 id="regexHeading" class="section-title">Regex Pattern Extraction</h2>
+          <span class="section-subtitle">Click any chip or Copy All to copy matches</span>
+        </div>
+
+        <div class="regex-grid">
+          <!-- Category A: Numbers -->
+          <article class="card regex-card">
+            <div class="regex-card-header">
+              <div class="regex-title-wrap">
+                <span class="regex-icon blue" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="4" y1="9" x2="20" y2="9"></line>
+                    <line x1="4" y1="15" x2="20" y2="15"></line>
+                    <line x1="10" y1="3" x2="8" y2="21"></line>
+                    <line x1="16" y1="3" x2="14" y2="21"></line>
+                  </svg>
+                </span>
+                <h3 class="regex-name">Numbers</h3>
+                <span id="numbersCount" class="match-badge">0</span>
+              </div>
+              <button type="button" id="copyNumbersBtn" class="btn-copy-sm" disabled>
+                Copy All
+              </button>
+            </div>
+            <div id="numbersList" class="matches-container"></div>
+          </article>
+
+          <!-- Category B: Emails -->
+          <article class="card regex-card">
+            <div class="regex-card-header">
+              <div class="regex-title-wrap">
+                <span class="regex-icon purple" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                    <polyline points="22,6 12,13 2,6"></polyline>
+                  </svg>
+                </span>
+                <h3 class="regex-name">Emails</h3>
+                <span id="emailsCount" class="match-badge">0</span>
+              </div>
+              <button type="button" id="copyEmailsBtn" class="btn-copy-sm" disabled>
+                Copy All
+              </button>
+            </div>
+            <div id="emailsList" class="matches-container"></div>
+          </article>
+
+          <!-- Category C: Hashtags -->
+          <article class="card regex-card">
+            <div class="regex-card-header">
+              <div class="regex-title-wrap">
+                <span class="regex-icon green" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                    <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                  </svg>
+                </span>
+                <h3 class="regex-name">Hashtags</h3>
+                <span id="hashtagsCount" class="match-badge">0</span>
+              </div>
+              <button type="button" id="copyHashtagsBtn" class="btn-copy-sm" disabled>
+                Copy All
+              </button>
+            </div>
+            <div id="hashtagsList" class="matches-container"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- MODULE D: HIGHLIGHTED TEXT PREVIEW -->
+      <section class="card highlight-card" aria-labelledby="highlightHeading">
+        <div class="section-header">
+          <div>
+            <h2 id="highlightHeading" class="section-title">Highlighted Text Inspector</h2>
+            <span class="section-subtitle">Safely rendered DOM text nodes preserving whitespace &amp; punctuation</span>
+          </div>
+
+          <div class="legend" aria-label="Highlight Color Legend">
+            <span class="legend-item">
+              <span class="legend-swatch blue" aria-hidden="true"></span>
+              Numbers
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch purple" aria-hidden="true"></span>
+              Emails
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch green" aria-hidden="true"></span>
+              Hashtags
+            </span>
+          </div>
+        </div>
+
+        <div id="highlightedOutput" class="highlighted-output" tabindex="0"></div>
+      </section>
+    </div>
+
+    <!-- ======================================================================
+         ABOUT SECTION
+         ====================================================================== -->
+    <section id="about" class="card about-card" aria-labelledby="aboutHeading">
+      <h2 id="aboutHeading" class="section-title">How Textly Works Under the Hood</h2>
+      <p class="section-subtitle" style="margin-top: 0.25rem;">
+        100% browser-native text processing with zero external libraries or server uploads.
+      </p>
+
+      <div class="about-grid">
+        <div class="about-item">
+          <h3>1. Dictionary Frequency Engine</h3>
+          <p>
+            Input text is normalized to lowercase, stripped of punctuation, and tokenized into words. A JavaScript object map counts occurrences in <code>O(n)</code> linear time before sorting the top 10 terms.
+          </p>
+        </div>
+
+        <div class="about-item">
+          <h3>2. Regular Expression Extractors</h3>
+          <p>
+            Dedicated patterns isolate standalone integers &amp; decimals, RFC-style email addresses, and alphanumeric/underscore <code>#hashtags</code> cleanly without false overlaps.
+          </p>
+        </div>
+
+        <div class="about-item">
+          <h3>3. XSS-Safe DOM Highlighting</h3>
+          <p>
+            Instead of injecting raw HTML strings, Textly slices match indices and constructs safe <code>document.createTextNode()</code> and <code>&lt;mark&gt;</code> elements in memory via a <code>DocumentFragment</code>.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      Textly — Client-Side Text Analyzer &amp; Regex Extractor. Built with semantic HTML5, CSS3 &amp; Vanilla JavaScript.
+    </div>
+  </footer>
+
+  <!-- Toast Notification Element -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- ========================================================================
+       VANILLA JAVASCRIPT APPLICATION LOGIC
+       ======================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* ======================================================================
+         1. DOM ELEMENT REFERENCES
+         ====================================================================== */
+      const elements = {
+        textarea: document.getElementById('sourceTextarea'),
+        charIndicator: document.getElementById('charIndicator'),
+        emptyAlert: document.getElementById('emptyAlert'),
+        statusPill: document.getElementById('statusPill'),
+        statusText: document.getElementById('statusText'),
+
+        // Action Buttons
+        sampleBtn: document.getElementById('sampleBtn'),
+        emptySampleBtn: document.getElementById('emptySampleBtn'),
+        pasteBtn: document.getElementById('pasteBtn'),
+        clearBtn: document.getElementById('clearBtn'),
+        analyzeBtn: document.getElementById('analyzeBtn'),
+
+        // Views
+        emptyState: document.getElementById('emptyState'),
+        resultsWorkspace: document.getElementById('resultsWorkspace'),
+        outdatedBanner: document.getElementById('outdatedBanner'),
+        bannerReanalyzeBtn: document.getElementById('bannerReanalyzeBtn'),
+
+        // Stats Outputs
+        statTotalWords: document.getElementById('statTotalWords'),
+        statCharsWithSpaces: document.getElementById('statCharsWithSpaces'),
+        statCharsNoSpaces: document.getElementById('statCharsNoSpaces'),
+        statUniqueWords: document.getElementById('statUniqueWords'),
+        frequencyList: document.getElementById('frequencyList'),
+
+        // Regex Outputs
+        numbersCount: document.getElementById('numbersCount'),
+        numbersList: document.getElementById('numbersList'),
+        copyNumbersBtn: document.getElementById('copyNumbersBtn'),
+
+        emailsCount: document.getElementById('emailsCount'),
+        emailsList: document.getElementById('emailsList'),
+        copyEmailsBtn: document.getElementById('copyEmailsBtn'),
+
+        hashtagsCount: document.getElementById('hashtagsCount'),
+        hashtagsList: document.getElementById('hashtagsList'),
+        copyHashtagsBtn: document.getElementById('copyHashtagsBtn'),
+
+        // Highlighted Text Output & Toast
+        highlightedOutput: document.getElementById('highlightedOutput'),
+        toast: document.getElementById('toast')
+      };
+
+      /* ======================================================================
+         2. CONSTANTS, SAMPLE DATA & REGEX DEFINITIONS
+         ====================================================================== */
+      const SAMPLE_TEXT = `Welcome to Textly! In 2026, data-driven teams analyze over 12500 customer notes every day with 99.95% accuracy.
+
+Need help setting up your workspace? Reach out to alex.rivera@textly.io or our engineering desk at support@acme-corp.com for onboarding. Pricing starts at $29.99/month for 5 seats, or $149 for enterprise clusters!
+
+Follow our product updates and benchmarks: #TextAnalytics #Regex_2026 #SaaS #DataScience #Textly. Clean data leads to better decisions—analyze your text, extract patterns, and ship faster.`;
+
+      // Regex patterns designed to cleanly match standalone numbers, emails, and hashtags
+      const REGEX_PATTERNS = {
+        emails: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
+        hashtags: /(?:^|(?<![A-Za-z0-9_./:-]))#[A-Za-z0-9_]+/g,
+        numbers: /(?<![A-Za-z0-9_#@.])-?\d+(?:\.\d+)?(?![A-Za-z0-9_@.])/g
+      };
+
+      // Application state storing latest extracted results & analysis tracking
+      const appState = {
+        numbers: [],
+        emails: [],
+        hashtags: [],
+        isAnalyzed: false,
+        lastAnalyzedText: '',
+        toastTimer: null
+      };
+
+      /* ======================================================================
+         3. UTILITY HELPERS (STATUS, TOAST, CLIPBOARD)
+         ====================================================================== */
+
+      /**
+       * Updates the top-right status indicator badge.
+       * @param {'ready'|'complete'|'warning'} state
+       * @param {string} label
+       */
+      function setStatus(state, label) {
+        elements.statusPill.setAttribute('data-state', state);
+        elements.statusText.textContent = label;
+      }
+
+      /**
+       * Displays a temporary floating notification toast.
+       * @param {string} message
+       */
+      function showToast(message) {
+        elements.toast.textContent = message;
+        elements.toast.classList.add('show');
+
+        if (appState.toastTimer) {
+          clearTimeout(appState.toastTimer);
+        }
+
+        appState.toastTimer = setTimeout(() => {
+          elements.toast.classList.remove('show');
+        }, 2400);
+      }
+
+      /**
+       * Updates the live character count badge above the textarea.
+       */
+      function updateCharacterIndicator() {
+        const length = elements.textarea.value.length;
+        elements.charIndicator.textContent = `${length.toLocaleString()} ${length === 1 ? 'character' : 'characters'}`;
+      }
+
+      /**
+       * Copies text to clipboard using modern API with execCommand fallback.
+       * @param {string} text
+       * @returns {Promise<boolean>}
+       */
+      async function copyToClipboard(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (_) {
+          // Fall through to legacy textarea copy
+        }
+
+        try {
+          const tempArea = document.createElement('textarea');
+          tempArea.value = text;
+          tempArea.style.position = 'fixed';
+          tempArea.style.opacity = '0';
+          document.body.appendChild(tempArea);
+          tempArea.select();
+          const success = document.execCommand('copy');
+          document.body.removeChild(tempArea);
+          return success;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      /* ======================================================================
+         4. TEXT ANALYSIS ENGINE (WORDS, CHARACTERS & FREQUENCY)
+         ====================================================================== */
+
+      /**
+       * Analyzes raw text for word counts, character counts, and top 10 frequencies.
+       * Uses dictionary-style object counting, arrays, loops, and sorting.
+       * @param {string} rawText
+       */
+      function analyzeTextStatistics(rawText) {
+        const charsWithSpaces = rawText.length;
+        const charsNoSpaces = rawText.replace(/\s+/g, '').length;
+
+        // Normalize to lowercase and strip punctuation while preserving:
+        // 1) decimal points between digits (e.g., 99.95, 123.45)
+        // 2) internal apostrophes and hyphens inside words
+        const cleanedText = rawText
+          .toLowerCase()
+          .replace(/(?<!\d)\.(?!\d)/g, ' ')
+          .replace(/[^\w\s'.-]|_/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        const rawTokens = cleanedText ? cleanedText.split(' ') : [];
+        const words = [];
+
+        // Trim any stray leading/trailing punctuation so only clean words & decimals remain
+        for (let i = 0; i < rawTokens.length; i++) {
+          const token = rawTokens[i].replace(/^['.-]+|['.-]+$/g, '');
+          if (token.length > 0) {
+            words.push(token);
+          }
+        }
+
+        // Prototype-safe dictionary frequency counter (prevents collisions with words like "constructor")
+        const frequencyMap = Object.create(null);
+        for (let i = 0; i < words.length; i++) {
+          const word = words[i];
+          frequencyMap[word] = (frequencyMap[word] || 0) + 1;
+        }
+
+        const uniqueWordsList = Object.keys(frequencyMap);
+
+        // Sort descending by frequency, then alphabetically for deterministic tie-breaking
+        const sortedWords = uniqueWordsList
+          .map((word) => ({ word, count: frequencyMap[word] }))
+          .sort((a, b) => b.count - a.count || a.word.localeCompare(b.word));
+
+        const topTenWords = sortedWords.slice(0, 10);
+
+        return {
+          totalWords: words.length,
+          charsWithSpaces,
+          charsNoSpaces,
+          uniqueWords: uniqueWordsList.length,
+          topTenWords
+        };
+      }
+
+      /**
+       * Renders the 4 metric cards and the horizontal progress bar frequency chart.
+       */
+      function renderStatistics(stats) {
+        elements.statTotalWords.textContent = stats.totalWords.toLocaleString();
+        elements.statCharsWithSpaces.textContent = stats.charsWithSpaces.toLocaleString();
+        elements.statCharsNoSpaces.textContent = stats.charsNoSpaces.toLocaleString();
+        elements.statUniqueWords.textContent = stats.uniqueWords.toLocaleString();
+
+        // Clear existing frequency rows
+        elements.frequencyList.replaceChildren();
+
+        if (stats.topTenWords.length === 0) {
+          const note = document.createElement('div');
+          note.className = 'no-data-note';
+          note.textContent = 'No valid words detected in the provided input.';
+          elements.frequencyList.appendChild(note);
+          return;
+        }
+
+        const maxCount = stats.topTenWords[0].count;
+        const fragment = document.createDocumentFragment();
+
+        stats.topTenWords.forEach((item, index) => {
+          const row = document.createElement('div');
+          row.className = 'freq-row';
+
+          const rankEl = document.createElement('span');
+          rankEl.className = 'freq-rank';
+          rankEl.textContent = `#${index + 1}`;
+
+          const wordEl = document.createElement('span');
+          wordEl.className = 'freq-word';
+          wordEl.textContent = item.word;
+          wordEl.title = item.word;
+
+          const trackEl = document.createElement('div');
+          trackEl.className = 'freq-bar-track';
+
+          const fillEl = document.createElement('div');
+          fillEl.className = 'freq-bar-fill';
+          const percentage = Math.max(6, Math.round((item.count / maxCount) * 100));
+
+          // Trigger smooth width transition on next frame
+          requestAnimationFrame(() => {
+            fillEl.style.width = `${percentage}%`;
+          });
+
+          trackEl.appendChild(fillEl);
+
+          const countEl = document.createElement('span');
+          countEl.className = 'freq-count';
+          countEl.textContent = `${item.count} ${item.count === 1 ? 'time' : 'times'}`;
+
+          row.append(rankEl, wordEl, trackEl, countEl);
+          fragment.appendChild(row);
+        });
+
+        elements.frequencyList.appendChild(fragment);
+      }
+
+      /* ======================================================================
+         5. REGEX EXTRACTION & SAFE HIGHLIGHTING ENGINE
+         ====================================================================== */
+
+      /**
+       * Runs all three regex patterns and collects non-overlapping spans for highlighting.
+       * @param {string} rawText
+       */
+      function extractRegexEntities(rawText) {
+        const numbers = rawText.match(REGEX_PATTERNS.numbers) || [];
+        const emails = rawText.match(REGEX_PATTERNS.emails) || [];
+        const hashtags = rawText.match(REGEX_PATTERNS.hashtags) || [];
+
+        // Collect all match positions with priority (Emails > Hashtags > Numbers)
+        const spans = [];
+
+        const collectSpans = (regex, type, priority) => {
+          const matcher = new RegExp(regex.source, regex.flags);
+          let match;
+          while ((match = matcher.exec(rawText)) !== null) {
+            if (match[0].length === 0) {
+              matcher.lastIndex++;
+              continue;
+            }
+            spans.push({
+              start: match.index,
+              end: match.index + match[0].length,
+              type,
+              priority
+            });
+          }
+        };
+
+        collectSpans(REGEX_PATTERNS.emails, 'email', 3);
+        collectSpans(REGEX_PATTERNS.hashtags, 'hashtag', 2);
+        collectSpans(REGEX_PATTERNS.numbers, 'number', 1);
+
+        // Sort by start index ascending, then higher priority first
+        spans.sort((a, b) => a.start - b.start || b.priority - a.priority);
+
+        // Filter out overlapping spans cleanly
+        const resolvedSpans = [];
+        let cursor = 0;
+        for (let i = 0; i < spans.length; i++) {
+          const span = spans[i];
+          if (span.start >= cursor) {
+            resolvedSpans.push(span);
+            cursor = span.end;
+          }
+        }
+
+        return {
+          numbers,
+          emails,
+          hashtags,
+          resolvedSpans
+        };
+      }
+
+      /**
+       * Populates an individual regex category card with match chips.
+       */
+      function renderRegexCategory({ items, containerEl, countEl, copyBtn, colorClass, emptyMessage }) {
+        countEl.textContent = items.length.toString();
+        copyBtn.disabled = items.length === 0;
+        containerEl.replaceChildren();
+
+        if (items.length === 0) {
+          const emptyMsg = document.createElement('div');
+          emptyMsg.className = 'empty-matches';
+          emptyMsg.textContent = emptyMessage;
+          containerEl.appendChild(emptyMsg);
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        items.forEach((value) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = `match-chip ${colorClass}`;
+          chip.textContent = value;
+          chip.title = `Click to copy "${value}"`;
+
+          chip.addEventListener('click', async () => {
+            const ok = await copyToClipboard(value);
+            if (ok) {
+              showToast(`Copied "${value}" to clipboard`);
+            }
+          });
+
+          fragment.appendChild(chip);
+        });
+
+        containerEl.appendChild(fragment);
+      }
+
+      /**
+       * Safely renders the original text with highlighted <mark> elements
+       * using DOM text nodes (prevents any HTML/XSS injection).
+       */
+      function renderHighlightedText(rawText, spans) {
+        elements.highlightedOutput.replaceChildren();
+        const fragment = document.createDocumentFragment();
+        let lastIndex = 0;
+
+        for (let i = 0; i < spans.length; i++) {
+          const { start, end, type } = spans[i];
+
+          // Append plain text segment before the match
+          if (start > lastIndex) {
+            fragment.appendChild(document.createTextNode(rawText.slice(lastIndex, start)));
+          }
+
+          // Create styled <mark> element with safe textContent
+          const mark = document.createElement('mark');
+          mark.className = `hl-token hl-${type}`;
+          mark.textContent = rawText.slice(start, end);
+          fragment.appendChild(mark);
+
+          lastIndex = end;
+        }
+
+        // Append remaining trailing text
+        if (lastIndex < rawText.length) {
+          fragment.appendChild(document.createTextNode(rawText.slice(lastIndex)));
+        }
+
+        elements.highlightedOutput.appendChild(fragment);
+      }
+
+      /* ======================================================================
+         6. MAIN ORCHESTRATION & EVENT HANDLERS
+         ====================================================================== */
+
+      /**
+       * Executes full text analysis, regex extraction, and UI updates.
+       */
+      function runFullAnalysis() {
+        const rawText = elements.textarea.value;
+
+        // Validate non-empty input
+        if (!rawText || rawText.trim().length === 0) {
+          elements.emptyAlert.classList.add('visible');
+          setStatus('warning', 'Input Required');
+          elements.textarea.focus();
+          return;
+        }
+
+        elements.emptyAlert.classList.remove('visible');
+
+        // 1. Word & character metrics
+        const stats = analyzeTextStatistics(rawText);
+        renderStatistics(stats);
+
+        // 2. Regex extraction
+        const extracted = extractRegexEntities(rawText);
+        appState.numbers = extracted.numbers;
+        appState.emails = extracted.emails;
+        appState.hashtags = extracted.hashtags;
+
+        renderRegexCategory({
+          items: extracted.numbers,
+          containerEl: elements.numbersList,
+          countEl: elements.numbersCount,
+          copyBtn: elements.copyNumbersBtn,
+          colorClass: 'blue',
+          emptyMessage: 'No numbers found in text.'
+        });
+
+        renderRegexCategory({
+          items: extracted.emails,
+          containerEl: elements.emailsList,
+          countEl: elements.emailsCount,
+          copyBtn: elements.copyEmailsBtn,
+          colorClass: 'purple',
+          emptyMessage: 'No email addresses found in text.'
+        });
+
+        renderRegexCategory({
+          items: extracted.hashtags,
+          containerEl: elements.hashtagsList,
+          countEl: elements.hashtagsCount,
+          copyBtn: elements.copyHashtagsBtn,
+          colorClass: 'green',
+          emptyMessage: 'No hashtags found in text.'
+        });
+        // 4. Switch from empty state to active results dashboard & mark fresh
+        appState.isAnalyzed = true;
+        appState.lastAnalyzedText = rawText;
+        elements.resultsWorkspace.classList.remove('stale');
+        elements.outdatedBanner.classList.remove('visible');
+
+        elements.emptyState.style.display = 'none';
+        elements.resultsWorkspace.classList.add('active');
+        setStatus('complete', 'Analysis Complete');
+      }
+
+      /**
+       * Inserts sample demonstration text and automatically analyzes it.
+       */
+      function loadSampleText() {
+        elements.textarea.value = SAMPLE_TEXT;
+        updateCharacterIndicator();
+        elements.emptyAlert.classList.remove('visible');
+        runFullAnalysis();
+        showToast('Sample text loaded and analyzed');
+      }
+
+      /**
+       * Resets the input editor and restores the initial empty state.
+       */
+      function resetWorkspace() {
+        elements.textarea.value = '';
+        updateCharacterIndicator();
+        elements.emptyAlert.classList.remove('visible');
+
+        appState.numbers = [];
+        appState.emails = [];
+        appState.hashtags = [];
+        appState.isAnalyzed = false;
+        appState.lastAnalyzedText = '';
+
+        elements.resultsWorkspace.classList.remove('active', 'stale');
+        elements.outdatedBanner.classList.remove('visible');
+        elements.emptyState.style.display = 'flex';
+        setStatus('ready', 'Ready to Analyze');
+        elements.textarea.focus();
+        showToast('Editor and results cleared');
+      }
+
+      /**
+       * Syncs the outdated-results indicator whenever input text changes after analysis.
+       */
+      function syncOutdatedState() {
+        if (!appState.isAnalyzed) {
+          if (elements.textarea.value.trim().length > 0) {
+            setStatus('ready', 'Ready to Analyze');
+          }
+          return;
+        }
+
+        const hasChanged = elements.textarea.value !== appState.lastAnalyzedText;
+        if (hasChanged) {
+          elements.resultsWorkspace.classList.add('stale');
+          elements.outdatedBanner.classList.add('visible');
+          setStatus('warning', 'Text Modified — Re-analyze');
+        } else {
+          elements.resultsWorkspace.classList.remove('stale');
+          elements.outdatedBanner.classList.remove('visible');
+          setStatus('complete', 'Analysis Complete');
+        }
+      }
+
+      // Live character counter & outdated-state tracking on typing
+      elements.textarea.addEventListener('input', () => {
+        updateCharacterIndicator();
+        if (elements.textarea.value.trim().length > 0) {
+          elements.emptyAlert.classList.remove('visible');
+        }
+        syncOutdatedState();
+      });
+
+      // Keyboard shortcut: Ctrl/Cmd + Enter triggers analysis
+      elements.textarea.addEventListener('keydown', (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+          event.preventDefault();
+          runFullAnalysis();
+        }
+      });
+
+      // Paste Text button
+      elements.pasteBtn.addEventListener('click', async () => {
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.readText) {
+            throw new Error('Clipboard API unavailable');
+          }
+          const clipText = await navigator.clipboard.readText();
+          if (!clipText) {
+            showToast('Clipboard is currently empty');
+            return;
+          }
+          elements.textarea.value = clipText;
+          updateCharacterIndicator();
+          elements.emptyAlert.classList.remove('visible');
+          syncOutdatedState();
+          showToast('Text pasted from clipboard');
+        } catch (_) {
+          elements.textarea.focus();
+          showToast('Clipboard permission blocked — press Ctrl+V / Cmd+V in the box');
+        }
+      });
+
+      // Button Event Listeners
+      elements.analyzeBtn.addEventListener('click', runFullAnalysis);
+      elements.bannerReanalyzeBtn.addEventListener('click', runFullAnalysis);
+      elements.sampleBtn.addEventListener('click', loadSampleText);
+      elements.emptySampleBtn.addEventListener('click', loadSampleText);
+      elements.clearBtn.addEventListener('click', resetWorkspace);
+
+      bindCopyAllButton(elements.copyNumbersBtn, () => appState.numbers, 'number(s)');
+      bindCopyAllButton(elements.copyEmailsBtn, () => appState.emails, 'email(s)');
+      bindCopyAllButton(elements.copyHashtagsBtn, () => appState.hashtags, 'hashtag(s)');
+    })();
+  </script>
+</body>
+</html>
